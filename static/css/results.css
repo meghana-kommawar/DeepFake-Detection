@@ -1,0 +1,820 @@
+/* =============================================
+   RESULTS PAGE
+============================================= */
+
+.results-nav-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 17px;
+}
+
+.results-nav-links a {
+    color: #ffffff;
+}
+
+.results-nav-links a:hover {
+    color: #8be6ff;
+}
+
+.results-container.detection-results {
+    width: min(1420px, 94%);
+    margin: 36px auto 50px;
+    font-family: "Times New Roman", serif;
+    color: #221c35;
+    box-sizing: border-box;
+}
+
+.detection-results *,
+.detection-results *::before,
+.detection-results *::after {
+    box-sizing: border-box;
+}
+
+
+/* =============================================
+   RESULT CARDS
+============================================= */
+
+.detection-results .result-summary,
+.detection-results .result-card,
+.detection-results .result-footer {
+
+    padding: 28px;
+
+    border-radius: 18px;
+
+    background: #ffffff;
+    color: #221c35;
+
+    box-shadow: 0 8px 26px
+                rgba(20, 8, 65, 0.12);
+}
+
+.detection-results .result-summary {
+    margin: 0 0 22px;
+}
+
+.detection-results h1,
+.detection-results h2,
+.detection-results h3,
+.detection-results h4,
+.detection-results h5 {
+    color: #221c35;
+}
+
+.detection-results h1 {
+    font-size: 30px;
+    margin: 22px 0 12px;
+}
+
+.detection-results h2 {
+    font-size: 28px;
+    margin: 0 0 20px;
+}
+
+.detection-results h3 {
+    font-size: 23px;
+    margin: 22px 0 14px;
+}
+
+.detection-results h4 {
+    font-size: 20px;
+    margin: 0 0 15px;
+}
+
+.detection-results h5 {
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.detection-results p {
+    line-height: 1.55;
+}
+
+.detection-results .sample-description {
+    overflow-wrap: anywhere;
+}
+
+
+/* =============================================
+   OVERALL ASSESSMENT
+============================================= */
+
+.detection-results .assessment {
+
+    padding: 13px 16px;
+
+    background: #f0ebfc;
+    color: #432390;
+
+    border-radius: 10px;
+    margin-top: 18px;
+}
+
+
+/* =============================================
+   MODEL COMPARISON GRID
+============================================= */
+
+.detection-results .model-results {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 24px;
+
+    align-items: start;
+}
+
+.detection-results .model-results:has(> :only-child) {
+
+    grid-template-columns:
+        minmax(0, 880px);
+
+    justify-content: center;
+}
+
+.detection-results .result-card {
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* =============================================
+   PREDICTION LABEL
+============================================= */
+
+.detection-results .prediction-label {
+
+    color: #562bbd;
+
+    font-size: 24px;
+
+    margin: 0 0 24px;
+}
+
+
+/* =============================================
+   SCORE LABELS
+============================================= */
+
+.detection-results .score-label {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    justify-content: space-between;
+    align-items: baseline;
+
+    gap: 6px;
+
+    font-size: 17px;
+
+    margin: 18px 0 10px;
+}
+
+
+/* =============================================
+   AI AND REAL SCORE PROGRESS BARS
+============================================= */
+
+.detection-results progress {
+
+    display: block;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    border: 0;
+
+    width: 100%;
+    height: 12px;
+
+    border-radius: 20px;
+
+    background: #ece8f3;
+
+    overflow: hidden;
+}
+
+.detection-results progress::-webkit-progress-bar {
+
+    background: #ece8f3;
+
+    border-radius: 20px;
+}
+
+.detection-results progress::-webkit-progress-value {
+    border-radius: 20px;
+}
+
+.detection-results
+.ai-progress::-webkit-progress-value {
+
+    background: #8653d6;
+}
+
+.detection-results
+.real-progress::-webkit-progress-value {
+
+    background: #199b85;
+}
+
+.detection-results
+.ai-progress::-moz-progress-bar {
+
+    background: #8653d6;
+}
+
+.detection-results
+.real-progress::-moz-progress-bar {
+
+    background: #199b85;
+}
+
+
+/* =============================================
+   PROCESSING TIME
+============================================= */
+
+.detection-results .processing-time {
+
+    font-size: 16px;
+
+    color: #6b6575;
+
+    margin: 22px 0 0;
+}
+
+
+/* =============================================
+   SIDE-BY-SIDE EXPLANATION BUTTONS
+============================================= */
+
+html.modal-open,
+body.modal-open {
+    overflow: hidden;
+}
+
+.detection-results .result-action-buttons {
+
+    display: flex;
+
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin-top: 24px;
+}
+
+.detection-results .result-action-button,
+.detection-results .view-image-button {
+
+    display: inline-flex;
+
+    width: auto;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 12px 16px;
+
+    background: #f1ecfc;
+    color: #5429bd;
+
+    border: 1px solid #dcd2f0;
+    border-radius: 9px;
+
+    font-family: "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+
+    text-decoration: none;
+    text-align: center;
+
+    cursor: pointer;
+}
+
+.detection-results .result-action-button:hover,
+.detection-results .view-image-button:hover {
+
+    background: #e7dcfa;
+}
+
+.detection-results .result-action-button:focus-visible,
+.detection-results .view-image-button:focus-visible {
+
+    outline: 2px solid #562bbd;
+    outline-offset: 3px;
+}
+
+
+/* =============================================
+   NATIVE RESULT MODALS
+============================================= */
+
+.detection-results dialog.result-modal {
+    width: min(920px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+
+    margin: auto;
+    padding: 0;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    color: #201a2b;
+    background: #ffffff;
+
+    border: none;
+    border-radius: 18px;
+
+    box-shadow: 0 24px 70px rgba(25, 14, 54, 0.38);
+}
+
+.detection-results dialog.result-modal::backdrop {
+    background: rgba(18, 10, 35, 0.72);
+}
+
+.detection-results .result-modal-content {
+    position: relative;
+
+    min-height: 100%;
+    padding: 32px 36px 36px;
+
+    background: #ffffff;
+}
+
+.detection-results .modal-title {
+    padding-right: 48px;
+
+    color: #5429bd;
+    font-family: "Times New Roman", Times, serif;
+}
+
+.detection-results .modal-close-button {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+
+    width: 38px;
+    height: 38px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    color: #5429bd;
+    background: #f1ecfc;
+
+    border: 1px solid #dcd2f0;
+    border-radius: 50%;
+
+    font-family: "Times New Roman", Times, serif;
+    font-size: 28px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.detection-results .modal-close-button:hover {
+    background: #e7dcfa;
+}
+
+.detection-results .modal-close-button:focus-visible {
+    outline: 2px solid #562bbd;
+    outline-offset: 3px;
+}
+
+
+/* =============================================
+   UPLOADED IMAGE VIEW
+============================================= */
+
+.detection-results
+.view-image-button::-webkit-details-marker {
+
+    display: none;
+}
+
+.detection-results
+.view-image-button::marker {
+
+    content: "";
+}
+
+.detection-results .hide-toggle-label {
+    display: none;
+}
+
+.detection-results
+details[open] > summary .hide-toggle-label {
+
+    display: inline;
+}
+
+.detection-results
+details[open] > summary .show-toggle-label {
+
+    display: none;
+}
+
+.detection-results .uploaded-image-section {
+    margin-top: 15px;
+}
+
+.detection-results .uploaded-image-container {
+    margin-top: 16px;
+}
+
+.detection-results .uploaded-image {
+
+    display: block;
+
+    max-width: 100%;
+    max-height: 520px;
+
+    object-fit: contain;
+
+    border-radius: 10px;
+}
+
+
+.detection-results .explanation-content,
+.detection-results .heatmap-section {
+
+    border-top: 1px solid #e9e3f2;
+
+    padding-top: 20px;
+
+    margin-top: 24px;
+}
+
+.detection-results .explanation-reason {
+
+    margin: 0 0 18px;
+}
+
+
+/* =============================================
+   EXPLANATION DETAILS
+============================================= */
+
+.detection-results .explanation-details {
+
+    background: #f7f5fc;
+
+    border: 1px solid #e8e1f3;
+    border-radius: 12px;
+
+    padding: 18px;
+
+    margin-top: 18px;
+}
+
+.detection-results .explanation-details > div {
+
+    display: flex;
+
+    justify-content: space-between;
+    align-items: baseline;
+
+    gap: 12px;
+
+    flex-wrap: wrap;
+
+    padding: 9px 0;
+
+    border-bottom: 1px solid #e8e1f3;
+}
+
+.detection-results
+.explanation-details > div:last-child {
+
+    border-bottom: 0;
+}
+
+.detection-results .explanation-details ul {
+
+    margin: 10px 0 12px;
+
+    padding-left: 24px;
+
+    line-height: 1.7;
+}
+
+
+/* =============================================
+   NOTES AND WARNINGS
+============================================= */
+
+.detection-results .explanation-note,
+.detection-results .disclaimer {
+
+    color: #665e74;
+
+    font-size: 15px;
+
+    margin-top: 16px;
+
+    line-height: 1.65;
+}
+
+.detection-results .short-text-warning {
+
+    margin-top: 18px;
+
+    padding: 14px;
+
+    background: #fff5df;
+
+    color: #704a11;
+
+    border-radius: 10px;
+}
+
+
+/* =============================================
+   FEATURE CONTRIBUTION CARDS
+============================================= */
+
+.detection-results .feature-contributions,
+.detection-results .gradcam-comparison {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 20px;
+
+    margin-top: 18px;
+}
+
+.detection-results .ai-feature-card,
+.detection-results .real-feature-card,
+.detection-results .gradcam-card {
+
+    padding: 18px;
+
+    border-radius: 12px;
+
+    min-width: 0;
+}
+
+.detection-results .ai-feature-card {
+
+    background: #f1ecfc;
+}
+
+.detection-results .real-feature-card {
+
+    background: #eaf8f2;
+}
+
+.detection-results .ai-feature-card p,
+.detection-results .real-feature-card p {
+    margin: 10px 0;
+}
+
+.detection-results .simplified-explanation {
+    margin-top: 8px;
+}
+
+.detection-results .simplified-explanation .ai-feature-card,
+.detection-results .simplified-explanation .real-feature-card {
+    font-family: "Times New Roman", Times, serif;
+}
+
+.detection-results .simplified-explanation h4 {
+    font-family: "Times New Roman", Times, serif;
+}
+
+.detection-results .simplified-explanation p {
+    line-height: 1.65;
+}
+
+.detection-results .simplified-explanation .pattern-disclaimer {
+    color: #665e74;
+    font-size: 14px;
+    margin-top: 16px;
+}
+
+
+/* =============================================
+   GRAD-CAM VISUALIZATION
+============================================= */
+
+.detection-results .gradcam-card {
+
+    border: 1px solid #e5dff0;
+
+    background: #f7f5fc;
+
+    text-align: center;
+}
+
+.detection-results .explanation-heatmap {
+
+    display: block;
+
+    width: 100%;
+
+    height: auto;
+
+    border-radius: 9px;
+
+    margin: 0 auto;
+}
+
+
+/* =============================================
+   GRAD-CAM COLOUR LEGEND
+============================================= */
+
+.detection-results .heatmap-legend {
+
+    height: 12px;
+
+    border-radius: 10px;
+
+    background: linear-gradient(
+        to right,
+        #0000b4,
+        #ffe632,
+        #ff0000
+    );
+
+    margin-top: 20px;
+}
+
+.detection-results .heatmap-labels {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    font-size: 14px;
+
+    gap: 12px;
+
+    margin-top: 8px;
+}
+
+
+/* =============================================
+   RESULTS FOOTER
+============================================= */
+
+.detection-results .result-footer {
+
+    margin-top: 24px;
+
+    text-align: center;
+}
+
+.detection-results .result-footer .primary-button {
+
+    display: inline-flex;
+
+    margin-top: 10px;
+}
+
+
+/* =============================================
+   TABLET RESPONSIVENESS
+============================================= */
+
+@media (max-width: 850px) {
+
+    .detection-results .model-results {
+
+        grid-template-columns:
+            minmax(0, 1fr);
+    }
+
+}
+
+
+/* =============================================
+   MOBILE RESPONSIVENESS
+============================================= */
+
+@media (max-width: 580px) {
+
+    .results-container.detection-results {
+
+        width: 94%;
+
+        margin: 20px auto;
+    }
+
+    .detection-results .result-summary,
+    .detection-results .result-card,
+    .detection-results .result-footer {
+
+        padding: 19px;
+    }
+
+    .detection-results .feature-contributions,
+    .detection-results .gradcam-comparison {
+
+        grid-template-columns: 1fr;
+    }
+
+    .detection-results .result-action-buttons {
+
+        gap: 8px;
+
+        flex-wrap: nowrap;
+    }
+
+    .detection-results .result-action-button {
+
+        font-size: 14px;
+
+        padding: 10px 12px;
+    }
+
+    .detection-results dialog.result-modal {
+        width: calc(100vw - 20px);
+        max-height: calc(100vh - 20px);
+        border-radius: 14px;
+    }
+
+    .detection-results .result-modal-content {
+        padding: 24px 18px 28px;
+    }
+
+    .detection-results .modal-close-button {
+        top: 12px;
+        right: 12px;
+    }
+
+    .detection-results .modal-title {
+        padding-right: 44px;
+    }
+
+    .detection-results h1 {
+
+        font-size: 25px;
+    }
+
+}
+
+/* On-demand Grad-CAM loading state; scoped to the results page. */
+.detection-results [data-gradcam-content][hidden],
+.detection-results [data-gradcam-status][hidden],
+.detection-results [data-gradcam-spinner][hidden],
+.detection-results [data-gradcam-retry][hidden],
+.detection-results [data-gradcam-overlay-card][hidden],
+.detection-results [data-gradcam-time][hidden] {
+    display: none !important;
+}
+
+.detection-results .gradcam-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid #e8e1f3;
+    border-radius: 10px;
+    background: #f7f5fc;
+    color: #5429bd;
+    line-height: 1.5;
+}
+
+.detection-results .gradcam-spinner {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border: 3px solid #ddd2f2;
+    border-top-color: #5429bd;
+    border-radius: 50%;
+    animation: gradcam-spin .8s linear infinite;
+}
+
+.detection-results .gradcam-retry {
+    margin-top: 12px;
+}
+
+@keyframes gradcam-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detection-results .gradcam-spinner {
+        animation: none;
+    }
+}

@@ -1,0 +1,41 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Trained models
+models/
+*.keras
+*.pt
+*.safetensors
+*.h5
+
+# Datasets
+data/
+datasets/
+
+# Private database and uploads
+database/
+*.db
+*.sqlite3
+uploads/
+static/uploads/
+static/gradcam/
+
+# Security
+.env
+.env.*
+.flask_secret_key
+
+# Large archives
+*.zip
+*.tar.gz
+
+# Backups
+analytics_backup_*/
+
+# VS Code
+.vscode/

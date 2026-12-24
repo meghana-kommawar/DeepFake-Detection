@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="analytics-page">
+
+    <!-- Navigation -->
+
+   <header class="analytics-header">
+
+    <a href="{{ url_for('home') }}"
+       class="analytics-brand">
+
+        <span class="brand-icon">◈</span>
+
+        DeepFake Detection
+
+    </a>
+
+    <nav>
+
+        <a href="{{ url_for('analytics.dashboard') }}"
+           class="active"
+           aria-current="page">
+
+            Analytics
+
+        </a>
+
+        <a href="{{ url_for('history') }}">
+
+            Recent History
+
+        </a>
+
+    </nav>
+
+</header>
+    <section class="analytics-container">
+
+        <!-- Dashboard Heading -->
+
+        <div class="analytics-heading">
+
+            <div>
+
+                <h1>Analytics Dashboard</h1>
+
+                <p>Monitor text and image detection results.</p>
+
+            </div>
+
+            <a href="{{ url_for('detect') }}"
+               class="analytics-button">
+
+                + New Analysis
+
+            </a>
+
+        </div>
+
+        <!-- Filters -->
+
+        <form method="GET"
+              action="{{ url_for('analytics.dashboard') }}"
+              class="analytics-filters">
+
+            <div>
+
+                <label>Content Type</label>
+
+                <select name="category">
+
+                    <option value="all"
+                        {% if category == 'all' %}selected{% endif %}>
+                        All Content
+                    </option>
+
+                    <option value="text"
+                        {% if category == 'text' %}selected{% endif %}>
+                        Text
+                    </option>
+
+                    <option value="image"
+                        {% if category == 'image' %}selected{% endif %}>
+                        Images
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div>
+
+                <label>Time Period</label>
+
+                <select name="period">
+
+                    <option value="all"
+                        {% if period == 'all' %}selected{% endif %}>
+                        All Time
+                    </option>
+
+                    <option value="7"
+                        {% if period == '7' %}selected{% endif %}>
+                        Last 7 Days
+                    </option>
+
+                    <option value="30"
+                        {% if period == '30' %}selected{% endif %}>
+                        Last 30 Days
+                    </option>
+
+                </select>
+
+            </div>
+
+            <button type="submit"
+                    class="analytics-button">
+
+                Apply Filters
+
+            </button>
+
+            <a href="{{ url_for('analytics.dashboard') }}"
+               class="reset-link">
+
+                Reset
+
+            </a>
+
+        </form>
+
+        <!-- Summary Cards -->
+
+        <div class="analytics-summary">
+
+            <div class="summary-card total-card">
+
+                <p>Total Analyses</p>
+
+                <h2>{{ total }}</h2>
+
+                <small>
+                    {{ text_total }} Text · {{ image_total }} Images
+                </small>
+
+            </div>
+
+            <div class="summary-card ai-card">
+
+                <p>Likely AI-Generated</p>
+
+                <h2>{{ ai }}</h2>
+
+                <small>
+                    {{ "%.1f"|format(ai / total * 100 if total else 0) }}%
+                </small>
+
+            </div>
+
+            <div class="summary-card real-card">
+
+                <p>Likely Human / Real</p>
+
+                <h2>{{ real }}</h2>
+
+                <small>
+                    {{ "%.1f"|format(real / total * 100 if total else 0) }}%
+                </small>
+
+            </div>
+
+            <div class="summary-card uncertain-card">
+
+                <p>Uncertain Results</p>
+
+                <h2>{{ uncertain }}</h2>
+
+                <small>
+                    {{ "%.1f"|format(uncertain / total * 100 if total else 0) }}%
+                </small>
+
+            </div>
+
+        </div>
+
+        <!-- Pie Charts -->
+
+        <h2 class="analytics-section-title">
+            Prediction Distribution
+        </h2>
+
+        <div class="chart-grid">
+
+            {% for chart in charts %}
+
+            <div class="chart-card">
+
+                <h3>{{ chart.title }}</h3>
+
+                <div class="pie-chart"
+                     data-gradient="{{ chart.gradient }}"
+                     role="img"
+                     aria-label="{{ chart.title }} distribution">
+
+                    <div class="pie-center">
+
+                        <strong>{{ chart.total }}</strong>
+
+                        <span>Analyses</span>
+
+                    </div>
+
+                </div>
+
+                {% if chart.total == 0 %}
+
+                    <p class="empty-chart">
+                        No analyses available
+                    </p>
+
+                {% endif %}
+
+                <div class="chart-legend">
+
+                    {% for item in chart.entries %}
+
+                    <div class="legend-row">
+
+                        <svg class="legend-dot"
+                             viewBox="0 0 10 10"
+                             aria-hidden="true">
+
+                            <circle cx="5"
+                                    cy="5"
+                                    r="5"
+                                    fill="{{ item.color }}"></circle>
+
+                        </svg>
+
+                        <span>{{ item.name }}</span>
+
+                        <strong>{{ item.count }}</strong>
+
+                        <span>
+                            {{ "%.1f"|format(item.percentage) }}%
+                        </span>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Model Comparison -->
+
+        <section class="analytics-panel">
+
+            <h2>Model Comparison</h2>
+
+            {% if model_stats %}
+
+            <div class="table-wrapper">
+
+                <table class="analytics-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Model</th>
+
+                            <th>Predictions</th>
+
+                            <th>AI Labels</th>
+
+                            <th>Human / Real</th>
+
+                            <th>Mean AI Score</th>
+
+                            <th>Avg. Time</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for name, model in model_stats.items() %}
+
+                        <tr>
+
+                            <td>{{ name }}</td>
+
+                            <td>{{ model.total }}</td>
+
+                            <td class="ai-value">
+                                {{ model.ai }}
+                            </td>
+
+                            <td class="real-value">
+                                {{ model.real }}
+                            </td>
+
+                            <td>
+                                {% if model.average_score is not none %}
+                                    {{ "%.2f"|format(model.average_score) }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if model.average_time is not none %}
+                                    {{ "%.2f"|format(model.average_time) }}s
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    Start an analysis to see model statistics.
+                </p>
+
+            {% endif %}
+
+            <p class="analytics-note">
+
+                Prediction scores and counts do not represent
+                verified model accuracy.
+
+            </p>
+
+        </section>
+
+        <!-- Recent Analyses -->
+
+        <section class="analytics-panel">
+
+            <div class="panel-heading">
+
+                <h2>Recent Analyses</h2>
+
+                <a href="{{ url_for('history') }}">
+                    View All History →
+                </a>
+
+            </div>
+
+            {% if recent %}
+
+            <div class="table-wrapper">
+
+                <table class="analytics-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Type</th>
+
+                            <th>Date & Time</th>
+
+                            <th>Assessment</th>
+
+                            <th>Action</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for record in recent %}
+
+                        <tr>
+
+                            <td>{{ record.category }}</td>
+
+                            <td>
+                                {{ record.created_at[:19]|replace("T", " ") }}
+                            </td>
+
+                            <td>
+
+                                <span class="status {{ record.status }}">
+
+                                    {{ record.overall }}
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <a href="{{ url_for('results', analysis_id=record.id) }}"
+                                   class="view-result">
+
+                                    View Result
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    No recent analyses found.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+    </section>
+
+</div>
+
+{% endblock %}

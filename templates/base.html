@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}
+            DeepFake Detection
+        {% endblock %}
+    </title>
+
+    <!-- Main Stylesheet -->
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Analytics Stylesheet -->
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/analytics.css') }}">
+
+</head>
+
+<body>
+
+    <!-- Background Video -->
+
+    <div class="background" aria-hidden="true">
+
+        <video autoplay muted loop playsinline>
+
+            <source
+                src="{{ url_for('static', filename='videos/background.mp4') }}"
+                type="video/mp4">
+
+        </video>
+
+    </div>
+
+    <!-- Main Content -->
+
+    <main class="page-content">
+
+        <!-- Flash Messages -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                <div class="flash-messages">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+
+                            {{ message }}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+        <!-- Page Content -->
+
+        {% block content %}
+
+        {% endblock %}
+
+    </main>
+
+</body>
+
+</html>

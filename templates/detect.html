@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}
+Detection | DeepFake Detection
+{% endblock %}
+
+{% block content %}
+
+<!-- Navigation -->
+
+<header class="topbar detect-topbar">
+
+    <a href="{{ url_for('home') }}"
+       class="home-nav-link">
+
+        Home
+
+    </a>
+
+    <a href="{{ url_for('home') }}"
+       class="brand">
+
+        <span class="brand-icon">◈</span>
+
+        DeepFake Detection
+
+    </a>
+
+</header>
+<!-- Detection Section -->
+
+<section class="detection-container">
+
+    <!-- Text Detection -->
+
+    <div class="detection-card">
+
+        <h2>Analyze Text</h2>
+
+        <form action="{{ url_for('detect_text') }}"
+              method="POST"
+              class="analysis-form">
+
+            <!-- CSRF Protection -->
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label for="text">
+
+                Your Passage
+
+            </label>
+
+            <textarea id="text"
+                      name="text"
+                      maxlength="100000"
+                      placeholder="Paste a paragraph, article, or research abstract."
+                      required></textarea>
+
+            <label for="text-model">
+
+                Model Comparison
+
+            </label>
+
+            <select id="text-model"
+                    name="model">
+
+                <option value="both">
+
+                    Compare Both Models
+
+                </option>
+
+                <option value="bilstm">
+
+                    BiLSTM V3
+
+                </option>
+
+                <option value="distilroberta">
+
+                    DistilRoBERTa V3
+
+                </option>
+
+            </select>
+
+            <button type="submit"
+                    class="primary-button">
+
+                Analyze Text
+
+            </button>
+
+            <p class="loading-message" hidden>
+
+                Analyzing your text. Please wait...
+
+            </p>
+
+        </form>
+
+    </div>
+
+    <!-- Image Detection -->
+
+    <div class="detection-card">
+
+        <h2>Analyze an Image</h2>
+
+        <form action="{{ url_for('detect_image') }}"
+              method="POST"
+              enctype="multipart/form-data"
+              class="analysis-form">
+
+            <!-- CSRF Protection -->
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label for="image">
+
+                Your Image
+
+            </label>
+
+            <div class="upload-area">
+
+                <input type="file"
+                       id="image"
+                       name="image"
+                       accept=".jpg,.jpeg,.png,.bmp"
+                       required>
+
+                <p>
+
+                    JPG, JPEG, PNG or BMP;
+                    12 MiB total upload limit
+
+                </p>
+
+            </div>
+
+            <label for="image-model">
+
+                Model Comparison
+
+            </label>
+
+            <select id="image-model"
+                    name="model">
+
+                <option value="both">
+
+                    Compare Both Models
+
+                </option>
+
+                <option value="efficientnetb0">
+
+                    EfficientNetB0 V4
+
+                </option>
+
+                <option value="xception">
+
+                    Xception
+
+                </option>
+
+            </select>
+
+            <button type="submit"
+                    class="primary-button">
+
+                Analyze Image
+
+            </button>
+
+            <p class="loading-message" hidden>
+
+                Analyzing your image. Please wait...
+
+            </p>
+
+        </form>
+
+    </div>
+
+</section>
+
+<!-- Loading Feedback -->
+
+<script>
+
+    document.querySelectorAll(".analysis-form").forEach(form => {
+
+        form.addEventListener("submit", event => {
+
+            const csrfToken = form.querySelector(
+                'input[name="csrf_token"]'
+            );
+
+            if (!csrfToken || !csrfToken.value) {
+
+                event.preventDefault();
+
+                window.location.reload();
+
+                return;
+
+            }
+
+            const button = form.querySelector(
+                'button[type="submit"]'
+            );
+
+            const loadingMessage = form.querySelector(
+                ".loading-message"
+            );
+
+            button.disabled = true;
+
+            loadingMessage.hidden = false;
+
+        });
+
+    });
+
+    window.addEventListener("pageshow", () => {
+
+        document.querySelectorAll(".analysis-form").forEach(form => {
+
+            form.querySelector(
+                'button[type="submit"]'
+            ).disabled = false;
+
+            form.querySelector(
+                ".loading-message"
+            ).hidden = true;
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}

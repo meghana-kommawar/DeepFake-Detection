@@ -1,0 +1,591 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Detection Results | DeepFake Detection
+{% endblock %}
+
+
+<!-- =============================================
+     MODEL PREDICTION SCORES
+============================================= -->
+
+{% macro display_scores(prediction, result) %}
+
+    <h2>{{ prediction.model }}</h2>
+
+    <p class="prediction-label">
+        {{ prediction.prediction }}
+    </p>
+
+    <div class="score-label">
+        <span>AI-generated score</span>
+
+        <strong>
+            {{ "%.2f" | format(prediction.ai_score) }}%
+        </strong>
+    </div>
+
+    <progress
+        class="ai-progress"
+        max="100"
+        value="{{ prediction.ai_score }}"
+        aria-label="AI-generated score">
+    </progress>
+
+    <div class="score-label">
+
+        <span>
+            {% if result.type == "text" %}
+                Human-written score
+            {% else %}
+                Real image score
+            {% endif %}
+        </span>
+
+        <strong>
+            {{ "%.2f" | format(prediction.real_score) }}%
+        </strong>
+
+    </div>
+
+    <progress
+        class="real-progress"
+        max="100"
+        value="{{ prediction.real_score }}"
+        aria-label="Human-written or real image score">
+    </progress>
+
+    <p class="processing-time">
+        Processing time:
+        {{ prediction.processing_time }} seconds
+    </p>
+
+{% endmacro %}
+
+
+<!-- =============================================
+     MODEL EXPLANATION
+============================================= -->
+
+{% macro display_explanation(prediction, result) %}
+    <div class="feature-contributions simplified-explanation">
+
+        <section class="ai-feature-card">
+            <h4>AI-supporting features</h4>
+
+            {% if result.type == "text" %}
+                <p>
+                    Examples of possible learned patterns include repetitive
+                    sentence structures, polished phrasing, limited natural
+                    variation, generic wording and predictable word choices.
+                </p>
+            {% else %}
+                <p>
+                    Examples of possible patterns include unusual textures,
+                    irregular boundaries, colour inconsistencies, repetitive
+                    pixel patterns and unusual lighting.
+                </p>
+            {% endif %}
+
+            <p class="pattern-disclaimer">
+                These are possible learned patterns, not confirmed findings
+                for this sample.
+            </p>
+        </section>
+
+        <section class="real-feature-card">
+            {% if result.type == "text" %}
+                <h4>Human-supporting features</h4>
+                <p>
+                    Examples of possible learned patterns include varied sentence
+                    structures, natural phrasing, context-specific details,
+                    mixed vocabulary, uneven rhythm and natural transitions.
+                </p>
+            {% else %}
+                <h4>Real-supporting features</h4>
+                <p>
+                    Examples of possible patterns include natural textures,
+                    consistent boundaries, colour transitions, lighting
+                    consistency and fine visual details.
+                </p>
+            {% endif %}
+
+            <p class="pattern-disclaimer">
+                These are possible learned patterns, not confirmed findings
+                for this sample.
+            </p>
+        </section>
+
+    </div>
+
+{% endmacro %}
+
+
+<!-- =============================================
+     GRAD-CAM VISUALIZATION
+============================================= -->
+
+{% macro display_gradcam(explanation, cached) %}
+    <div class="heatmap-section" data-gradcam-content {% if not cached %}hidden{% endif %}>
+        <h4>AI-generated Feature Visualization</h4>
+
+        <div class="gradcam-comparison">
+            <div class="gradcam-card">
+                <h5>AI Activation Heatmap</h5>
+                <img
+                    {% if cached %}src="data:image/png;base64,{{ explanation.heatmap_png }}"{% endif %}
+                    data-gradcam-heatmap
+                    alt="AI-supporting feature heatmap"
+                    class="explanation-heatmap">
+            </div>
+
+            <div class="gradcam-card" data-gradcam-overlay-card
+                 {% if not cached or not explanation.get("overlay_png") %}hidden{% endif %}>
+                <h5>AI Feature Overlay</h5>
+                <img
+                    {% if cached and explanation.get("overlay_png") %}src="data:image/png;base64,{{ explanation.overlay_png }}"{% endif %}
+                    data-gradcam-overlay
+                    alt="AI feature overlay on analyzed image"
+                    class="explanation-heatmap">
+            </div>
+        </div>
+
+        <div class="heatmap-legend"></div>
+        <div class="heatmap-labels">
+            <span>Lower AI influence</span>
+            <span>Higher AI influence</span>
+        </div>
+
+        <p class="explanation-note">
+            Grad-CAM highlights image regions that positively influence the
+            AI-generated score. Red indicates relatively higher positive
+            influence, while blue indicates lower positive influence.
+        </p>
+        <p class="explanation-note">
+            These highlighted regions are not proof that parts of the image
+            were generated or manipulated by AI. Colours are relative to
+            this model and image, not percentages of fake pixels.
+        </p>
+        <p class="processing-time" data-gradcam-time hidden></p>
+    </div>
+{% endmacro %}
+
+
+<!-- =============================================
+     MAIN PAGE CONTENT
+============================================= -->
+
+{% block content %}
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/results.css') }}">
+
+<!-- =============================================
+     NAVIGATION
+============================================= -->
+
+<header class="topbar">
+
+    <nav class="results-nav-links">
+        <a href="{{ url_for('detect') }}">
+            &larr; Back to Detection
+        </a>
+        <a href="{{ url_for('home') }}">
+            Home
+        </a>
+        <a href="{{ url_for('analytics.dashboard') }}">
+            Analytics Dashboard
+        </a>
+    </nav>
+
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-icon">◈</span>
+        DeepFake Detection
+    </a>
+
+</header>
+
+
+<section class="results-container detection-results">
+        <div class="result-summary">
+
+            <h2>
+
+                {% if result.type == "text" %}
+
+                    Text Detection Results
+
+                {% else %}
+
+                    Image Detection Results
+
+                {% endif %}
+
+            </h2>
+
+
+            {% if result.type == "text" %}
+
+                <p class="sample-description">
+                    {{ record.sample }}
+                </p>
+
+                <p>
+                    Word count: {{ result.word_count }}
+                </p>
+
+            {% else %}
+
+                <p class="sample-description">
+                    Image: {{ record.sample }}
+                </p>
+
+                {% if result.image_preview is defined
+                    and result.image_preview %}
+
+                    <details class="uploaded-image-section">
+
+                        <summary class="view-image-button">
+
+                            <span class="show-toggle-label">
+                                View uploaded image
+                            </span>
+
+                            <span class="hide-toggle-label">
+                                Hide uploaded image
+                            </span>
+
+                        </summary>
+
+                        <div class="uploaded-image-container">
+
+                            <img
+                                src="data:image/jpeg;base64,{{ result.image_preview }}"
+                                alt="Uploaded image preview"
+                                class="uploaded-image">
+
+                        </div>
+
+                    </details>
+
+                {% endif %}
+
+            {% endif %}
+
+
+            <div class="assessment">
+
+                <strong>Overall assessment:</strong>
+
+                {{ result.overall }}
+
+            </div>
+
+        </div>
+
+
+        <!-- =============================================
+             INDIVIDUAL MODEL RESULTS
+        ============================================= -->
+
+        <div class="model-results">
+
+            {% for prediction in result.predictions %}
+
+                {% set explanation =
+                    prediction.get("explanation", {}) or {}
+                %}
+
+                {% set cached_gradcam = (
+                    result.type == "image"
+                    and explanation.get("available")
+                    and explanation.get("target_class") == "AI-generated"
+                    and explanation.get("heatmap_png")
+                ) %}
+                {% set lazy_gradcam = (
+                    result.type == "image"
+                    and result.get("model_input_png")
+                    and prediction.get("raw_ai_score") is not none
+                    and prediction.get("model_fingerprint")
+                ) %}
+                {% set show_gradcam = cached_gradcam or lazy_gradcam %}
+
+                <article class="result-card">
+
+                    {{ display_scores(prediction, result) }}
+
+
+                    <!-- SIDE-BY-SIDE BUTTONS -->
+
+                    <div class="result-action-buttons">
+
+                        <button
+                            type="button"
+                            class="result-action-button"
+                            data-open-dialog="explanation-modal-{{ loop.index0 }}"
+                            aria-haspopup="dialog">
+
+                            View Explanation
+
+                        </button>
+
+
+                        {% if show_gradcam %}
+
+                            <button
+                                type="button"
+                                class="result-action-button"
+                                data-open-dialog="gradcam-modal-{{ loop.index0 }}"
+                                aria-haspopup="dialog">
+
+                                View AI Grad-CAM Image
+
+                            </button>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    {% if result.type == "image" and not show_gradcam %}
+
+                        <p class="explanation-note">
+
+                            AI-specific Grad-CAM is unavailable for this older result.
+                            Analyze the image again to generate a new visualization.
+
+                        </p>
+
+                    {% endif %}
+
+                    <dialog
+                        id="explanation-modal-{{ loop.index0 }}"
+                        class="result-modal explanation-modal"
+                        aria-labelledby="explanation-title-{{ loop.index0 }}">
+
+                        <div class="result-modal-content">
+
+                            <button
+                                type="button"
+                                class="modal-close-button"
+                                data-close-dialog
+                                aria-label="Close explanation popup">
+                                &times;
+                            </button>
+
+                            <h2
+                                id="explanation-title-{{ loop.index0 }}"
+                                class="modal-title">
+                                {{ prediction.model }} — Explanation
+                            </h2>
+                            {{ display_explanation(prediction, result) }}
+
+                        </div>
+
+                    </dialog>
+
+                    {% if show_gradcam %}
+
+                        <dialog
+                            id="gradcam-modal-{{ loop.index0 }}"
+                            class="result-modal gradcam-modal"
+                            aria-labelledby="gradcam-title-{{ loop.index0 }}"
+                            data-gradcam-url="{{ url_for('generate_gradcam', analysis_id=record.id, model_index=loop.index0) }}"
+                            data-gradcam-csrf="{{ csrf_token }}"
+                            data-gradcam-ready="{{ 'true' if cached_gradcam else 'false' }}">
+
+                            <div class="result-modal-content">
+
+                                <button
+                                    type="button"
+                                    class="modal-close-button"
+                                    data-close-dialog
+                                    aria-label="Close Grad-CAM popup">
+                                    &times;
+                                </button>
+
+                                <h2
+                                    id="gradcam-title-{{ loop.index0 }}"
+                                    class="modal-title">
+                                    {{ prediction.model }}
+                                </h2>
+
+                                <div class="gradcam-status" data-gradcam-status
+                                     role="status" aria-live="polite" hidden>
+                                    <span class="gradcam-spinner" data-gradcam-spinner aria-hidden="true" hidden></span>
+                                    <span data-gradcam-message></span>
+                                </div>
+                                <button type="button" class="result-action-button gradcam-retry"
+                                        data-gradcam-retry hidden>Try again</button>
+
+                                {{ display_gradcam(explanation, cached_gradcam) }}
+
+                                {% if cached_gradcam and prediction.get("explanation_time") is not none %}
+                                    <p class="processing-time">Explanation time: {{ prediction.explanation_time }} seconds</p>
+                                {% endif %}
+
+                            </div>
+
+                        </dialog>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- =============================================
+             RESULTS FOOTER
+        ============================================= -->
+
+        <div class="result-footer">
+
+            <p>
+
+                Prediction processing time:
+                {{ result.total_time }} seconds
+
+            </p>
+
+            <p class="disclaimer">
+
+                Model scores are estimates, not proof of
+                text authorship or image authenticity.
+
+            </p>
+
+            <a
+                href="{{ url_for('detect') }}"
+                class="primary-button">
+
+                Analyze another sample
+
+            </a>
+
+        </div>
+
+</section>
+
+<script>
+    (function () {
+        const openButtons = document.querySelectorAll("[data-open-dialog]");
+        const closeButtons = document.querySelectorAll("[data-close-dialog]");
+
+        async function loadGradcam(dialog) {
+            if (!dialog.dataset.gradcamUrl ||
+                dialog.dataset.gradcamReady === "true" ||
+                dialog.dataset.gradcamLoading === "true") return;
+
+            const status = dialog.querySelector("[data-gradcam-status]");
+            const message = dialog.querySelector("[data-gradcam-message]");
+            const spinner = dialog.querySelector("[data-gradcam-spinner]");
+            const retry = dialog.querySelector("[data-gradcam-retry]");
+            const content = dialog.querySelector("[data-gradcam-content]");
+            dialog.dataset.gradcamLoading = "true";
+            retry.hidden = true;
+            status.hidden = false;
+            spinner.hidden = false;
+            message.textContent = "Generating AI Grad-CAM. This may take a moment on CPU...";
+
+            try {
+                const response = await fetch(dialog.dataset.gradcamUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {"Accept": "application/json"},
+                    body: new URLSearchParams({
+                        csrf_token: dialog.dataset.gradcamCsrf
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Grad-CAM could not be generated.");
+                }
+
+                if (!data.available || !data.heatmap_png) {
+                    message.textContent = data.message || "No positive AI influence heatmap is available.";
+                    dialog.dataset.gradcamReady = "true";
+                    return;
+                }
+
+                content.querySelector("[data-gradcam-heatmap]").src =
+                    "data:image/png;base64," + data.heatmap_png;
+                const overlayCard = content.querySelector("[data-gradcam-overlay-card]");
+                if (data.overlay_png) {
+                    content.querySelector("[data-gradcam-overlay]").src =
+                        "data:image/png;base64," + data.overlay_png;
+                    overlayCard.hidden = false;
+                } else {
+                    overlayCard.hidden = true;
+                }
+
+                const time = content.querySelector("[data-gradcam-time]");
+                if (typeof data.explanation_time === "number") {
+                    time.textContent = "Explanation time: " + data.explanation_time + " seconds";
+                    time.hidden = false;
+                }
+                content.hidden = false;
+                status.hidden = true;
+                dialog.dataset.gradcamReady = "true";
+            } catch (error) {
+                message.textContent = error.message || "Grad-CAM generation failed. Try again.";
+                retry.hidden = false;
+            } finally {
+                spinner.hidden = true;
+                dialog.dataset.gradcamLoading = "false";
+            }
+        }
+
+        function openDialog(dialog) {
+            if (!dialog || dialog.open) return;
+            dialog.showModal();
+            document.documentElement.classList.add("modal-open");
+            document.body.classList.add("modal-open");
+            loadGradcam(dialog);
+        }
+
+        function closeDialog(dialog) {
+            if (dialog && dialog.open) {
+                dialog.close();
+            }
+        }
+
+        openButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                openDialog(document.getElementById(button.dataset.openDialog));
+            });
+        });
+
+        closeButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                closeDialog(button.closest("dialog"));
+            });
+        });
+
+        document.querySelectorAll("[data-gradcam-retry]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                loadGradcam(button.closest("dialog"));
+            });
+        });
+
+        document.querySelectorAll("dialog.result-modal").forEach(function (dialog) {
+            dialog.addEventListener("click", function (event) {
+                if (event.target === dialog) {
+                    closeDialog(dialog);
+                }
+            });
+
+            dialog.addEventListener("close", function () {
+                if (!document.querySelector("dialog.result-modal[open]")) {
+                    document.documentElement.classList.remove("modal-open");
+                    document.body.classList.remove("modal-open");
+                }
+            });
+        });
+    }());
+</script>
+
+{% endblock %}

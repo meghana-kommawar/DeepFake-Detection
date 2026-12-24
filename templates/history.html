@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Recent History{% endblock %}
+
+{% block content %}
+
+<header class="topbar">
+
+    <a href="{{ url_for('analytics.dashboard') }}"
+       class="history-back-link">
+        &larr; Back to Analytics
+    </a>
+
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-icon">◈</span>
+        DeepFake Detection
+    </a>
+
+</header>
+
+<section class="history-container">
+
+    <div class="history-heading">
+
+        <h1>Recent history</h1>
+
+        {% if records %}
+
+        <form method="POST"
+              action="{{ url_for('clear_history') }}"
+              onsubmit="return confirm('Clear all history?')">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <button class="delete-button" type="submit">
+                Clear history
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </div>
+
+    {% for record in records %}
+
+        <article class="history-card">
+
+            <div class="history-details">
+
+                <h3>{{ record.category | capitalize }} detection</h3>
+
+                <p>
+                    {{ record.created_at[:19] | replace("T", " ") }}
+                </p>
+
+                <p class="history-sample">
+                    {{ record.sample }}
+                </p>
+
+                <strong>{{ record.result.overall }}</strong>
+
+            </div>
+
+            <div class="history-actions">
+
+                <a class="primary-button"
+                   href="{{ url_for('results',
+                                    analysis_id=record.id) }}">
+                    View result
+                </a>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('delete_history',
+                                       analysis_id=record.id) }}"
+                    onsubmit="return confirm('Delete this entry?')">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <button class="delete-button" type="submit">
+                        Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+        </article>
+
+    {% else %}
+
+        <div class="empty-history">
+            <p>No previous analyses found.</p>
+
+            <a href="{{ url_for('detect') }}"
+               class="primary-button">
+                Start analysis
+            </a>
+        </div>
+
+    {% endfor %}
+
+</section>
+
+{% endblock %}
