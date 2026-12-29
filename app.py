@@ -2,12 +2,14 @@ import os
 import json
 import secrets
 import sqlite3
+import uuid
 
 from pathlib import Path
 from datetime import datetime
 from contextlib import closing
 from hmac import compare_digest
-from threading import RLock
+from threading import RLock, Thread
+from time import perf_counter
 
 from flask import (
     Flask,
@@ -23,11 +25,12 @@ from flask import (
 
 from PIL import Image, UnidentifiedImageError
 
-from services.text_detector import analyze_text
+from services.text_detector import analyze_text, explain_saved_text
 
 from services.image_detector import (
     analyze_image,
-    explain_saved_image
+    explain_saved_image,
+    generate_dynamic_image_explanation
 )
 
 # Analytics Dashboard
@@ -96,6 +99,8 @@ def get_secret_key():
 
 
 app.secret_key = get_secret_key()
+ANALYSIS_PROGRESS = {}
+ANALYSIS_LOCK = RLock()
 
 app.config["MAX_CONTENT_LENGTH"] = (
     12 * 1024 * 1024
@@ -261,7 +266,12 @@ def verify_csrf_token():
             received
         ):
 
-            if request.endpoint == "generate_gradcam":
+            if request.endpoint in {
+                "generate_gradcam",
+                "generate_dynamic_explanation",
+                "api_analyze_text",
+                "api_analyze_image"
+            }:
 
                 return jsonify(
 
@@ -540,6 +550,206 @@ def results(analysis_id):
         result=record["result"]
 
     )
+
+
+# ==================================================
+# ASYNCHRONOUS ANALYSIS PROGRESS
+# ==================================================
+
+def set_analysis_progress(token, state):
+    with ANALYSIS_LOCK:
+        ANALYSIS_PROGRESS[token] = state
+
+
+@app.post("/api/analyze/text")
+def api_analyze_text():
+    text = request.form.get("text", "").strip()
+    selection = request.form.get("model", "both")
+
+    if not text:
+        return jsonify(error="Please enter text for analysis."), 400
+    if len(text) > 100_000:
+        return jsonify(error="The entered text is too long."), 400
+    if selection not in {"both", "bilstm", "distilroberta"}:
+        return jsonify(error="Invalid text model selection."), 400
+
+    token = uuid.uuid4().hex
+    set_analysis_progress(token, {
+        "status": "running",
+        "stage": "Preparing analysis",
+        "current": 0,
+        "total": 2 if selection == "both" else 1,
+        "percent": 5
+    })
+
+    def run():
+        try:
+            def progress(kind, current, total, model_name):
+                set_analysis_progress(token, {
+                    "status": "running",
+                    "stage": f"Processing Model {current}/{total}: {model_name}",
+                    "current": current,
+                    "total": total,
+                    "percent": 15 + int((current / total) * 65)
+                })
+
+            result = analyze_text(text, selection, progress_callback=progress)
+            set_analysis_progress(token, {
+                "status": "running",
+                "stage": "Generating Results",
+                "current": 0,
+                "total": 2 if selection == "both" else 1,
+                "percent": 90
+            })
+            sample = text[:160] + ("..." if len(text) > 160 else "")
+            analysis_id = save_history("text", sample, result)
+            set_analysis_progress(token, {
+                "status": "complete",
+                "stage": "Analysis Completed",
+                "current": 2 if selection == "both" else 1,
+                "total": 2 if selection == "both" else 1,
+                "percent": 100,
+                "analysis_id": analysis_id
+            })
+        except Exception:
+            app.logger.exception("Text API analysis failed")
+            set_analysis_progress(token, {
+                "status": "error",
+                "stage": "Text analysis failed.",
+                "percent": 100
+            })
+
+    Thread(target=run, daemon=True, name=f"text-analysis-{token[:8]}").start()
+    return jsonify(token=token, accepted=True), 202
+
+
+@app.post("/api/analyze/image")
+def api_analyze_image():
+    uploaded_file = request.files.get("image")
+    selection = request.form.get("model", "both")
+
+    if not uploaded_file or not uploaded_file.filename:
+        return jsonify(error="Please upload an image."), 400
+    if selection not in {"both", "efficientnetb0", "xception"}:
+        return jsonify(error="Invalid image model selection."), 400
+
+    try:
+        image_bytes = uploaded_file.read()
+        filename = Path(uploaded_file.filename).name[:200]
+    except Exception:
+        return jsonify(error="Please upload a valid image."), 400
+
+    token = uuid.uuid4().hex
+    set_analysis_progress(token, {
+        "status": "running",
+        "stage": "Preparing analysis",
+        "current": 0,
+        "total": 2 if selection == "both" else 1,
+        "percent": 5
+    })
+
+    def run():
+        try:
+            def progress(kind, current, total, model_name):
+                set_analysis_progress(token, {
+                    "status": "running",
+                    "stage": f"Processing Model {current}/{total}: {model_name}",
+                    "current": current,
+                    "total": total,
+                    "percent": 15 + int((current / total) * 65)
+                })
+
+            result = analyze_image(image_bytes, selection, progress_callback=progress)
+            set_analysis_progress(token, {
+                "status": "running",
+                "stage": "Generating Results",
+                "current": 0,
+                "total": 2 if selection == "both" else 1,
+                "percent": 90
+            })
+            analysis_id = save_history("image", filename, result)
+            set_analysis_progress(token, {
+                "status": "complete",
+                "stage": "Analysis Completed",
+                "current": 2 if selection == "both" else 1,
+                "total": 2 if selection == "both" else 1,
+                "percent": 100,
+                "analysis_id": analysis_id
+            })
+        except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+            set_analysis_progress(token, {
+                "status": "error",
+                "stage": str(error) if str(error) else "Please upload a valid JPG, PNG or BMP image.",
+                "percent": 100
+            })
+        except Exception:
+            app.logger.exception("Image API analysis failed")
+            set_analysis_progress(token, {
+                "status": "error",
+                "stage": "Image analysis failed.",
+                "percent": 100
+            })
+
+    Thread(target=run, daemon=True, name=f"image-analysis-{token[:8]}").start()
+    return jsonify(token=token, accepted=True), 202
+
+
+@app.get("/api/analyze/progress/<token>")
+def analysis_progress(token):
+    with ANALYSIS_LOCK:
+        state = dict(ANALYSIS_PROGRESS.get(token, {
+            "status": "error",
+            "stage": "Analysis status unavailable.",
+            "percent": 100
+        }))
+    return jsonify(state)
+
+
+# ==================================================
+# ON-DEMAND DYNAMIC EXPLANATION
+# ==================================================
+
+@app.post("/results/<int:analysis_id>/explanation/<int:model_index>")
+def generate_dynamic_explanation(analysis_id, model_index):
+    record = get_record(analysis_id)
+    if record is None:
+        return jsonify(error="This history entry no longer exists."), 404
+
+    result = record["result"]
+    predictions = result.get("predictions", [])
+    if not 0 <= model_index < len(predictions):
+        return jsonify(error="Invalid model selection."), 400
+
+    prediction = predictions[model_index]
+    cache_key = "dynamic_text_explanation" if result.get("type") == "text" else "dynamic_image_explanation"
+    if cache_key in prediction:
+        return jsonify(available=True, explanation=prediction[cache_key])
+
+    try:
+        if result.get("type") == "text":
+            start = perf_counter()
+            explanation = explain_saved_text(result, model_index)
+            explanation["explanation_time"] = round(perf_counter() - start, 3)
+        elif result.get("type") == "image":
+            start = perf_counter()
+            explanation = generate_dynamic_image_explanation(result, model_index)
+            explanation["explanation_time"] = round(perf_counter() - start, 3)
+        else:
+            return jsonify(error="Unsupported analysis type."), 400
+    except ValueError as error:
+        return jsonify(error=str(error)), 409
+    except Exception:
+        app.logger.exception("Dynamic explanation failed")
+        return jsonify(error="Explanation generation failed. Please try again."), 500
+
+    prediction[cache_key] = explanation
+    with closing(get_db()) as db, db:
+        db.execute(
+            "UPDATE history SET result = ? WHERE id = ?",
+            (json.dumps(result, ensure_ascii=False), analysis_id)
+        )
+
+    return jsonify(available=True, explanation=explanation)
 
 
 # ==================================================

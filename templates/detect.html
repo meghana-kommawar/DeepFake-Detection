@@ -195,38 +195,106 @@ Detection | DeepFake Detection
 
 <!-- Loading Feedback -->
 
+<dialog id="analysis-progress-dialog" class="analysis-progress-dialog">
+    <div class="analysis-progress-content" role="status" aria-live="polite">
+        <div class="analysis-spinner" aria-hidden="true"></div>
+        <h3 data-analysis-stage>Preparing analysis</h3>
+        <progress data-analysis-progress max="100" value="5">5%</progress>
+        <p data-analysis-percent>5%</p>
+    </div>
+</dialog>
+
 <script>
 
     document.querySelectorAll(".analysis-form").forEach(form => {
 
-        form.addEventListener("submit", event => {
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
 
             const csrfToken = form.querySelector(
                 'input[name="csrf_token"]'
             );
 
             if (!csrfToken || !csrfToken.value) {
-
-                event.preventDefault();
-
                 window.location.reload();
-
                 return;
-
             }
 
             const button = form.querySelector(
                 'button[type="submit"]'
             );
-
-            const loadingMessage = form.querySelector(
-                ".loading-message"
-            );
-
             button.disabled = true;
+            const dialog = document.getElementById("analysis-progress-dialog");
+            const stage = dialog.querySelector("[data-analysis-stage]");
+            const progress = dialog.querySelector("[data-analysis-progress]");
+            const percent = dialog.querySelector("[data-analysis-percent]");
+            stage.textContent = "Preparing analysis";
+            progress.value = 5;
+            percent.textContent = "5%";
+            if (!dialog.open) dialog.showModal();
 
-            loadingMessage.hidden = false;
+            try {
+                const response = await fetch(form.action.replace("/analyze/", "/api/analyze/"), {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {"Accept": "application/json"},
+                    body: new FormData(form)
+                });
+                const start = await response.json();
+                if (!response.ok) throw new Error(start.error || "Analysis could not be started.");
 
+                let polling = false;
+                let pollTimer = null;
+
+                const stopPolling = () => {
+                    if (pollTimer !== null) {
+                        clearTimeout(pollTimer);
+                        pollTimer = null;
+                    }
+                };
+
+                const pollProgress = async () => {
+                    if (polling) return;
+                    polling = true;
+
+                    try {
+                    const statusResponse = await fetch(
+                        "{{ url_for('analysis_progress', token='TOKEN') }}".replace("TOKEN", start.token),
+                        {headers: {"Accept": "application/json"}, credentials: "same-origin"}
+                    );
+                    const status = await statusResponse.json();
+                    if (!statusResponse.ok) throw new Error(status.error || "Could not read analysis progress.");
+
+                    stage.textContent = status.stage;
+                    progress.value = status.percent || 0;
+                    percent.textContent = (status.percent || 0) + "%";
+
+                    if (status.status === "complete") {
+                        stopPolling();
+                        window.location.href = "{{ url_for('results', analysis_id=0) }}".replace("/0", "/" + status.analysis_id);
+                        return;
+                    }
+                    if (status.status === "error") {
+                        stopPolling();
+                        stage.textContent = status.stage || "Analysis failed.";
+                        button.disabled = false;
+                        return;
+                    }
+                        pollTimer = setTimeout(pollProgress, 1500);
+                    } catch (error) {
+                        stopPolling();
+                        stage.textContent = error.message || "Could not read analysis progress.";
+                        button.disabled = false;
+                    } finally {
+                        polling = false;
+                    }
+                };
+
+                pollTimer = setTimeout(pollProgress, 1500);
+            } catch (error) {
+                stage.textContent = error.message || "Analysis failed.";
+                button.disabled = false;
+            }
         });
 
     });

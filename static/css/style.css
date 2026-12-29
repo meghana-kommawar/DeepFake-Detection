@@ -524,6 +524,72 @@ summary:focus-visible {
     line-height: 1.5;
 }
 
+.analysis-progress-dialog {
+    width: min(520px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: 18px;
+    color: #221c35;
+    background: #ffffff;
+    box-shadow: 0 24px 70px rgba(25, 14, 54, 0.38);
+    font-family: "Times New Roman", Times, serif;
+}
+
+.analysis-progress-dialog::backdrop {
+    background: rgba(18, 10, 35, 0.72);
+}
+
+.analysis-progress-content {
+    min-height: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 32px;
+    text-align: center;
+}
+
+.analysis-progress-content h3 {
+    color: #5429bd;
+    font-size: 20px;
+}
+
+.analysis-progress-content progress {
+    width: 100%;
+    height: 14px;
+    appearance: none;
+    border: 0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.analysis-progress-content progress::-webkit-progress-bar {
+    background: #ece8f3;
+}
+
+.analysis-progress-content progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #9452ef, #39c3f4);
+}
+
+.analysis-progress-content progress::-moz-progress-bar {
+    background: linear-gradient(90deg, #9452ef, #39c3f4);
+}
+
+.analysis-spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #e5def4;
+    border-top-color: #9452ef;
+    border-radius: 50%;
+    animation: analysis-spin 0.8s linear infinite;
+}
+
+@keyframes analysis-spin {
+    to { transform: rotate(360deg); }
+}
+
 
 /* ==================================================
    RESULTS PAGE

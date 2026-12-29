@@ -68,54 +68,12 @@
 ============================================= -->
 
 {% macro display_explanation(prediction, result) %}
-    <div class="feature-contributions simplified-explanation">
-
-        <section class="ai-feature-card">
-            <h4>AI-supporting features</h4>
-
-            {% if result.type == "text" %}
-                <p>
-                    Examples of possible learned patterns include repetitive
-                    sentence structures, polished phrasing, limited natural
-                    variation, generic wording and predictable word choices.
-                </p>
-            {% else %}
-                <p>
-                    Examples of possible patterns include unusual textures,
-                    irregular boundaries, colour inconsistencies, repetitive
-                    pixel patterns and unusual lighting.
-                </p>
-            {% endif %}
-
-            <p class="pattern-disclaimer">
-                These are possible learned patterns, not confirmed findings
-                for this sample.
-            </p>
-        </section>
-
-        <section class="real-feature-card">
-            {% if result.type == "text" %}
-                <h4>Human-supporting features</h4>
-                <p>
-                    Examples of possible learned patterns include varied sentence
-                    structures, natural phrasing, context-specific details,
-                    mixed vocabulary, uneven rhythm and natural transitions.
-                </p>
-            {% else %}
-                <h4>Real-supporting features</h4>
-                <p>
-                    Examples of possible patterns include natural textures,
-                    consistent boundaries, colour transitions, lighting
-                    consistency and fine visual details.
-                </p>
-            {% endif %}
-
-            <p class="pattern-disclaimer">
-                These are possible learned patterns, not confirmed findings
-                for this sample.
-            </p>
-        </section>
-
+    <div class="dynamic-explanation" data-dynamic-explanation>
+        <div class="explanation-status" data-explanation-status role="status" aria-live="polite">
+            <span class="explanation-spinner" aria-hidden="true"></span>
+            <span data-explanation-message>Generating sample-specific explanation...</span>
+        </div>
+        <div data-explanation-content hidden></div>
     </div>
 
 {% endmacro %}
@@ -362,7 +320,10 @@
                     <dialog
                         id="explanation-modal-{{ loop.index0 }}"
                         class="result-modal explanation-modal"
-                        aria-labelledby="explanation-title-{{ loop.index0 }}">
+                        aria-labelledby="explanation-title-{{ loop.index0 }}"
+                        data-explanation-url="{{ url_for('generate_dynamic_explanation', analysis_id=record.id, model_index=loop.index0) }}"
+                        data-explanation-csrf="{{ csrf_token }}"
+                        data-result-type="{{ result.type }}">
 
                         <div class="result-modal-content">
 
@@ -475,6 +436,205 @@
         const openButtons = document.querySelectorAll("[data-open-dialog]");
         const closeButtons = document.querySelectorAll("[data-close-dialog]");
 
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;");
+        }
+
+        async function loadDynamicExplanation(dialog) {
+            if (!dialog.dataset.explanationUrl ||
+                dialog.dataset.explanationLoading === "true" ||
+                dialog.dataset.explanationReady === "true") return;
+
+            const status = dialog.querySelector("[data-explanation-status]");
+            const message = dialog.querySelector("[data-explanation-message]");
+            const content = dialog.querySelector("[data-explanation-content]");
+            dialog.dataset.explanationLoading = "true";
+            status.hidden = false;
+            message.textContent = "Generating sample-specific explanation...";
+
+            try {
+                const response = await fetch(dialog.dataset.explanationUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {"Accept": "application/json"},
+                    body: new URLSearchParams({csrf_token: dialog.dataset.explanationCsrf})
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Explanation generation failed.");
+
+                const explanation = data.explanation || {};
+                if (dialog.dataset.resultType === "text") {
+                    const aiItems = (explanation.ai_supporting || []).map(function (item) {
+                        return `<li><strong>${escapeHtml(item.text)}</strong>: removal changes the AI score by ${item.score_change > 0 ? "+" : ""}${item.score_change.toFixed(2)} percentage points.</li>`;
+                    }).join("");
+                    const humanItems = (explanation.human_supporting || []).map(function (item) {
+                        return `<li><strong>${escapeHtml(item.text)}</strong>: removal changes the AI score by ${item.score_change > 0 ? "+" : ""}${item.score_change.toFixed(2)} percentage points.</li>`;
+                    }).join("");
+                    content.innerHTML = `
+                        <div class="explanation-score-grid">
+                            <div class="score-card ai-score-card">
+                                <span>Original AI score</span>
+                                <strong>${explanation.original_ai_score.toFixed(2)}%</strong>
+                            </div>
+                            <div class="score-card real-score-card">
+                                <span>Original human score</span>
+                                <strong>${(100 - explanation.original_ai_score).toFixed(2)}%</strong>
+                            </div>
+                        </div>
+                        <p><strong>Word count:</strong> ${explanation.word_count} &nbsp; <strong>Classification threshold:</strong> ${explanation.classification_threshold}% AI-generated</p>
+                        <div class="feature-contributions">
+                            <section class="ai-feature-card">
+                                <h4>Words or phrases supporting the AI score</h4>
+                                ${aiItems ? `<ul>${aiItems}</ul>` : "<p>No removed item measurably decreased the AI score.</p>"}
+                            </section>
+                            <section class="real-feature-card">
+                                <h4>Words or phrases supporting the human score</h4>
+                                ${humanItems ? `<ul>${humanItems}</ul>` : "<p>No removed item measurably increased the AI score.</p>"}
+                            </section>
+                        </div>
+                        <p class="pattern-disclaimer">${escapeHtml(explanation.estimate_disclaimer)}</p>`;
+                } else {
+                    const tests = (explanation.sensitivity || []).map(function (item) {
+                        return `
+                            <tr>
+                                <td>${escapeHtml(item.label)}</td>
+                                <td>${escapeHtml(item.description)}</td>
+                                <td>${explanation.original_ai_score.toFixed(2)}%</td>
+                                <td>${item.modified_ai_score.toFixed(2)}%</td>
+                                <td>${item.score_difference > 0 ? "+" : ""}${item.score_difference.toFixed(2)} pp</td>
+                            </tr>`;
+                    }).join("");
+                    const maxDifference = Math.max(
+                        0.01,
+                        ...((explanation.sensitivity || []).map(function (item) {
+                            return Math.abs(item.score_difference);
+                        }))
+                    );
+                    const chartBars = (explanation.sensitivity || []).map(function (item) {
+                        const width = Math.min(100, (Math.abs(item.score_difference) / maxDifference) * 100);
+                        const direction = item.score_difference >= 0 ? "positive" : "negative";
+                        return `
+                            <div class="chart-row">
+                                <span class="chart-label">${escapeHtml(item.label)}</span>
+                                <div class="chart-track">
+                                    <span class="chart-bar ${direction}" style="width:${width}%"></span>
+                                </div>
+                                <strong>${item.score_difference > 0 ? "+" : ""}${item.score_difference.toFixed(2)} pp</strong>
+                            </div>`;
+                    }).join("");
+                    const strongest = explanation.strongest_feature || {};
+                    const regions = (explanation.region_sensitivity || []);
+                    const largestDecrease = explanation.largest_decrease || {};
+                    const largestIncrease = explanation.largest_increase || {};
+                    const mostInfluentialRegion = explanation.most_influential_region || {};
+                    const regionCards = regions.map(function (item) {
+                        const difference = item.score_difference || 0;
+                        return `
+                            <div class="region-score-card">
+                                <strong>${escapeHtml(item.label)}</strong>
+                                <span>${item.modified_ai_score.toFixed(2)}%</span>
+                                <span>${difference > 0 ? "+" : ""}${difference.toFixed(2)} pp</span>
+                            </div>`;
+                    }).join("");
+                    content.innerHTML = `
+                        <div class="explanation-score-grid">
+                            <div class="score-card ai-score-card">
+                                <span>Original AI score</span>
+                                <strong>${explanation.original_ai_score.toFixed(2)}%</strong>
+                            </div>
+                            <div class="score-card real-score-card">
+                                <span>Original real score</span>
+                                <strong>${explanation.original_real_score.toFixed(2)}%</strong>
+                            </div>
+                        </div>
+
+                        <section class="why-prediction">
+                            <h4>Why this prediction?</h4>
+                            <p>${escapeHtml(explanation.why_summary)}</p>
+                            <p class="strongest-feature">
+                                <strong>Most influential region:</strong>
+                                ${escapeHtml(mostInfluentialRegion.label || "None")} —
+                                ${Math.abs(mostInfluentialRegion.score_difference || 0).toFixed(2)} percentage-point change.
+                            </p>
+                        </section>
+
+                        <div class="image-comparison">
+                            <figure>
+                                <h4>Original image</h4>
+                                <img src="data:image/png;base64,${escapeHtml(explanation.original_image_png)}" alt="Original analyzed image">
+                            </figure>
+                            <figure>
+                                <h4>Most influential occluded image</h4>
+                                <img src="data:image/png;base64,${escapeHtml(explanation.occlusion_image_png)}" alt="Image with the most influential grid region occluded">
+                            </figure>
+                        </div>
+
+                        <div class="region-summary-grid">
+                            <section class="region-summary-card decrease">
+                                <h4>Largest decrease</h4>
+                                <strong>${escapeHtml(largestDecrease.label || "None")}</strong>
+                                <span>${(largestDecrease.score_difference || 0).toFixed(2)} percentage points</span>
+                            </section>
+                            <section class="region-summary-card increase">
+                                <h4>Largest increase</h4>
+                                <strong>${escapeHtml(largestIncrease.label || "None")}</strong>
+                                <span>${(largestIncrease.score_difference || 0) > 0 ? "+" : ""}${(largestIncrease.score_difference || 0).toFixed(2)} percentage points</span>
+                            </section>
+                        </div>
+
+                        <section class="occlusion-heatmap-section">
+                            <h4>Occlusion sensitivity heatmap</h4>
+                            <img src="data:image/png;base64,${escapeHtml(explanation.heatmap_png)}" alt="3x3 region occlusion sensitivity heatmap">
+                            <p>Purple indicates an increase in AI score; green indicates a decrease. Brighter or stronger regions changed the score more.</p>
+                        </section>
+
+                        <section class="region-scores">
+                            <h4>Region-wise score changes</h4>
+                            <div class="region-score-grid">${regionCards}</div>
+                        </section>
+
+                        <section class="sensitivity-chart">
+                            <h4>Feature sensitivity</h4>
+                            ${chartBars}
+                        </section>
+
+                        <details class="detailed-analysis">
+                            <summary>View Detailed Analysis</summary>
+                            <div class="detailed-analysis-content">
+                                <div class="table-wrap">
+                                    <table class="sensitivity-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Feature test</th>
+                                                <th>Modification</th>
+                                                <th>Original score</th>
+                                                <th>Modified score</th>
+                                                <th>Difference</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>${tests}</tbody>
+                                    </table>
+                                </div>
+                                <p>${escapeHtml(explanation.region_description)}</p>
+                                <p class="pattern-disclaimer">${escapeHtml(explanation.estimate_disclaimer)}</p>
+                            </div>
+                        </details>`;
+                }
+
+                content.hidden = false;
+                status.hidden = true;
+                dialog.dataset.explanationReady = "true";
+            } catch (error) {
+                message.textContent = error.message || "Explanation generation failed.";
+            } finally {
+                dialog.dataset.explanationLoading = "false";
+            }
+        }
+
         async function loadGradcam(dialog) {
             if (!dialog.dataset.gradcamUrl ||
                 dialog.dataset.gradcamReady === "true" ||
@@ -545,6 +705,7 @@
             document.documentElement.classList.add("modal-open");
             document.body.classList.add("modal-open");
             loadGradcam(dialog);
+            loadDynamicExplanation(dialog);
         }
 
         function closeDialog(dialog) {

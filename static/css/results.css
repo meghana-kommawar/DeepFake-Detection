@@ -774,6 +774,289 @@ details[open] > summary .show-toggle-label {
 }
 
 /* On-demand Grad-CAM loading state; scoped to the results page. */
+.detection-results [data-explanation-content][hidden],
+.detection-results [data-explanation-status][hidden] {
+    display: none !important;
+}
+
+.detection-results .explanation-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    margin-top: 18px;
+    border-radius: 10px;
+    background: #f7f5fc;
+    color: #5429bd;
+}
+
+.detection-results .explanation-spinner {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border: 3px solid #e5def4;
+    border-top-color: #9452ef;
+    border-radius: 50%;
+    animation: explanation-spin 0.8s linear infinite;
+}
+
+@keyframes explanation-spin {
+    to { transform: rotate(360deg); }
+}
+
+.detection-results .dynamic-explanation {
+    margin-top: 18px;
+}
+
+.detection-results .dynamic-explanation ul {
+    margin-left: 18px;
+    line-height: 1.65;
+}
+
+.detection-results .explanation-score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.detection-results .score-card {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 10px;
+}
+
+.detection-results .ai-score-card {
+    background: #f1ecfc;
+    color: #5429bd;
+}
+
+.detection-results .real-score-card {
+    background: #eaf8f2;
+    color: #177d69;
+}
+
+.detection-results .score-card strong {
+    font-size: 22px;
+}
+
+.detection-results .region-summary-grid,
+.detection-results .region-score-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.detection-results .region-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detection-results .region-summary-card,
+.detection-results .region-score-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #e5dff0;
+}
+
+.detection-results .region-summary-card.decrease {
+    background: #eaf8f2;
+    color: #177d69;
+}
+
+.detection-results .region-summary-card.increase {
+    background: #f1ecfc;
+    color: #5429bd;
+}
+
+.detection-results .region-score-card {
+    background: #faf9fd;
+}
+
+.detection-results .region-score-card strong {
+    color: #5429bd;
+}
+
+.detection-results .occlusion-heatmap-section {
+    margin: 12px 0;
+}
+
+.detection-results .occlusion-heatmap-section img {
+    display: block;
+    width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid #e5dff0;
+}
+
+.detection-results .occlusion-heatmap-section p {
+    color: #665e74;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.detection-results .why-prediction {
+    margin: 12px 0 16px;
+    padding: 14px 16px;
+    border-left: 4px solid #9452ef;
+    border-radius: 8px;
+    background: #f7f5fc;
+}
+
+.detection-results .why-prediction h4 {
+    margin-bottom: 6px;
+}
+
+.detection-results .why-prediction p {
+    margin: 4px 0;
+}
+
+.detection-results .image-comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0 16px;
+}
+
+.detection-results .image-comparison figure {
+    min-width: 0;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid #e5dff0;
+    border-radius: 10px;
+    background: #faf9fd;
+}
+
+.detection-results .image-comparison h4 {
+    margin: 0 0 8px;
+    text-align: center;
+}
+
+.detection-results .image-comparison img {
+    display: block;
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.detection-results .sensitivity-chart {
+    margin: 12px 0;
+}
+
+.detection-results .chart-row {
+    display: grid;
+    grid-template-columns: 150px minmax(120px, 1fr) 72px;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+}
+
+.detection-results .chart-track {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #ece8f3;
+}
+
+.detection-results .chart-bar {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 20px;
+}
+
+.detection-results .chart-bar.positive {
+    background: #9452ef;
+}
+
+.detection-results .chart-bar.negative {
+    background: #22a088;
+}
+
+.detection-results .detailed-analysis {
+    margin-top: 14px;
+    border: 1px solid #e5dff0;
+    border-radius: 10px;
+    background: #faf9fd;
+}
+
+.detection-results .detailed-analysis summary {
+    padding: 12px 14px;
+    color: #5429bd;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.detection-results .detailed-analysis-content {
+    padding: 0 14px 12px;
+}
+
+.detection-results .table-wrap {
+    overflow-x: auto;
+}
+
+.detection-results .sensitivity-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.detection-results .sensitivity-table th,
+.detection-results .sensitivity-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid #e8e1f3;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.detection-results .sensitivity-table th {
+    color: #5429bd;
+}
+
+.detection-results .sensitivity-results h4 {
+    margin-bottom: 10px;
+}
+
+.detection-results .sensitivity-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 0.8fr) 1.2fr 1fr 1fr;
+    gap: 10px;
+    align-items: baseline;
+}
+
+.detection-results .sensitivity-row strong {
+    color: #5429bd;
+}
+
+@media (max-width: 580px) {
+    .detection-results .sensitivity-row {
+        grid-template-columns: 1fr;
+    }
+
+    .detection-results .explanation-score-grid,
+    .detection-results .image-comparison {
+        grid-template-columns: 1fr;
+    }
+
+    .detection-results .chart-row {
+        grid-template-columns: 110px minmax(90px, 1fr) 68px;
+        font-size: 14px;
+    }
+
+    .detection-results .region-summary-grid,
+    .detection-results .region-score-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .detection-results [data-gradcam-content][hidden],
 .detection-results [data-gradcam-status][hidden],
 .detection-results [data-gradcam-spinner][hidden],
